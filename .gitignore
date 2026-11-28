@@ -1,0 +1,47 @@
+# --- Raw data: NEVER commit PDFs or the raw cache (DATA_STATEMENT.md) ------
+data/*
+!data/README.md
+*.pdf
+!tests/fixtures/pdf/*.pdf
+*.db
+*.db-wal
+*.db-shm
+# review/queue.csv IS tracked: human verdicts are valuable annotations
+digests/*.md
+!digests/.gitkeep
+
+# --- Python ----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# --- Editors / OS ----------------------------------------------------------
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# --- Site ------------------------------------------------------------------
+site/output/
+site/.cache/
+
+# --- Secrets (hard rule: never commit secrets) -----------------------------
+.env
+.env.*
+*.pem
+*.key
+secrets.json
