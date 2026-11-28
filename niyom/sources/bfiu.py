@@ -10,7 +10,7 @@ from __future__ import annotations
 from niyom.config import BB_CIRCULAR_LISTING
 from niyom.crawl.listing import parse_listing_page
 from niyom.models import ListingRow
-from niyom.sources.base import Source, hash_id
+from niyom.sources.base import BaseSource, Source
 
 
 def _is_bfiu(row: ListingRow) -> bool:
@@ -18,7 +18,7 @@ def _is_bfiu(row: ListingRow) -> bool:
     return "BFIU" in blob
 
 
-class BFIUSource:
+class BFIUSource(BaseSource):
     name = "bfiu"
 
     def listing_urls(self) -> list[str]:
@@ -27,9 +27,6 @@ class BFIUSource:
     def parse_listing(self, html: str, source_page: str):
         rows = parse_listing_page(html, source_page=source_page)
         return [r for r in rows if _is_bfiu(r)]
-
-    def make_id(self, ref_no: str, url: str) -> str:
-        return hash_id(ref_no, url)
 
 
 _: Source = BFIUSource()

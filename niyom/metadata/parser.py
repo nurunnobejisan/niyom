@@ -77,7 +77,11 @@ def make_circular_id(number: str, date_iso: str, title: str, pdf_url: str) -> st
     base = (number or "").strip()
     if base and date_iso:
         year = date_iso[:4]
-        slug = re.sub(r"[^0-9A-Za-z]+", "-", f"{base}-{year}").strip("-").upper()
+        num = base.replace("/", "-")
+        if year and year not in num:
+            slug = re.sub(r"[^0-9A-Za-z]+", "-", f"{num}-{year}").strip("-").lower()
+        else:
+            slug = re.sub(r"[^0-9A-Za-z]+", "-", num).strip("-").lower()
         return f"c-{slug}"
     seed = pdf_url or title
     import hashlib
@@ -101,7 +105,12 @@ def parse_listing_row(row: ListingRow, text: str = "") -> Circular:
     title = clean_title(row.title)
     cid = make_circular_id(number, date.iso, title, row.url_pdf or "")
     if dept and number:
-        cid = f"c-{dept}-{number}-{date.iso[:4] if date.iso else 'nd'}"
+        num = number.replace("/", "-")
+        year = date.iso[:4] if date.iso else ""
+        if year and year not in num:
+            cid = f"c-{dept}-{num}-{year}"
+        else:
+            cid = f"c-{dept}-{num}"
         cid = re.sub(r"[^0-9A-Za-z-]+", "-", cid).lower()
     return Circular(
         id=cid,

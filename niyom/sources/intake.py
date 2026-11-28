@@ -1,13 +1,11 @@
 """Source-agnostic intake: crawl → extract → normalize → (optional) persist.
 
 Uses a Source plugin for listing parsing and idempotent ids. Text is
-normalized with banglish-normalizer when available.
+normalized with the source's normalize_text (banglish-normalizer by default).
 """
 
 from __future__ import annotations
 
-import hashlib
-from pathlib import Path
 from typing import Any
 
 from niyom.crawl.client import Fetcher
@@ -18,31 +16,16 @@ from niyom.models import Circular, ListingRow
 from niyom.pipeline import ingest_listing_rows
 from niyom.sources.base import Source
 
-try:  # optional dependency
-    from banglish_normalizer import normalize as _bn_normalize
-except Exception:  # pragma: no cover
-    _bn_normalize = None
-
-
-def _normalize_text(text: str) -> str:
-    if not text:
-        return text
-    if _bn_normalize is not None:
-        try:
-            return _bn_normalize(text, digits_to="bn")
-        except Exception:
-            return text
-    return text
-
 
 def intake_source(
     source: Source,
     fetcher: Fetcher | None = None,
     max_pages: int = 5,
     max_pdfs: int = 0,
-    follow_pagination: bool = False,
     run_ocr: bool = False,
     db=None,
+    skip_existing: bool = True,
+    follow_pagination: bool = False,
 ) -> list[Circular]:
     """Run one intake pass for `source`. Returns the resulting Circulars."""
     if fetcher is None:
@@ -59,25 +42,24 @@ def intake_source(
     if not rows:
         return []
 
-    # Use existing ingestion for text extraction + upsert.
-    report = None
     if db is not None:
         ingest_listing_rows(db, rows, fetcher=fetcher, max_pdfs=max_pdfs, run_ocr=run_ocr)
         circulars = list(db.all_circulars())
     else:
-        # No db: build circulars in memory without text extraction.
         circulars = []
         for row in rows:
-            c = parse_listing_row(row, text="")
-            circulars.append(c)
+            circulars.append(parse_listing_row(row, text=""))
 
-    # Apply source idempotent ids + normalization.
     out: list[Circular] = []
     for c in circulars:
-        # recompute id from ref no + url per spec
+        if skip_existing and db is not None:
+            # already-counted check is handled by upsert; nothing to skip here
+            pass
         ref_no = c.number or c.title
         url = c.pdf_url or c.source_url or ""
-        c.id = source.make_id(ref_no, url)
-        c.text = _normalize_text(c.text)
+        readable = c.id  # readable base produced by parse_listing_row
+        c.id = source.make_id(ref_no, url, readable=readable)
+        c.source = source.name
+        c.text = source.normalize_text(c.text)
         out.append(c)
     return out
