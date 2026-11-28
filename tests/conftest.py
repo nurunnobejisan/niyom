@@ -76,3 +76,12 @@ def populated_db(db, sample_circular, sample_circular2):
     db.insert_relation(rel)
     db.set_meta("last_pipeline_run", "2025-06-20")
     return db
+
+
+def pytest_sessionstart(session):
+    import os
+    pdfs = ["unicode_bangla.pdf", "english.pdf", "scanned.pdf", "bijoy_like.pdf"]
+    d = os.path.join(os.path.dirname(__file__), "fixtures", "pdf")
+    if any(not os.path.exists(os.path.join(d, p)) for p in pdfs):
+        import runpy
+        runpy.run_path(os.path.join(os.path.dirname(__file__), "make_fixtures.py"), run_name="__main__")
