@@ -46,9 +46,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# v0.1.0 is tagged in its own repo but not on PyPI yet; the source plugin
-# falls back to raw text when this optional extra is unavailable.
-normalize = ["banglish-normalizer>=0.1.0"]
+# banglish-normalizer v0.1.0 is not on PyPI yet; the source plugin falls back
+# to raw text when it is unavailable. Install it from its own repo if wanted.
 ocr = ["pytesseract>=0.3.10", "pillow>=10.0"]
 embeddings = ["sentence-transformers>=2.6", "numpy>=1.26"]
 parquet = ["pyarrow>=15.0"]
