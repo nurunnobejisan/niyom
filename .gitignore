@@ -45,3 +45,4 @@ site/.cache/
 *.pem
 *.key
 secrets.json
+tests/fixtures/pdf/*.pdf
