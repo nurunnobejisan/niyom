@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use Niyom, please cite it."
+title: "Niyom: an open, time-aware knowledge graph of Bangladesh Bank and BFIU circulars"
+authors:
+  - family-names: Jisan
+    given-names: Nurunnobe
+repository-code: "https://github.com/nurunnobejisan/niyom"
+license: MIT
