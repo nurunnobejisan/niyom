@@ -6,13 +6,10 @@ normalized with the source's normalize_text (banglish-normalizer by default).
 
 from __future__ import annotations
 
-from typing import Any
-
 from niyom.crawl.client import Fetcher
-from niyom.crawl.crawler import crawl_listings, fetch_pdf
-from niyom.extract.text import extract_document
+from niyom.crawl.crawler import crawl_listings
 from niyom.metadata.parser import parse_listing_row
-from niyom.models import Circular, ListingRow
+from niyom.models import Circular
 from niyom.pipeline import ingest_listing_rows
 from niyom.sources.base import Source
 

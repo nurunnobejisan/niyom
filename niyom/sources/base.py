@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Callable, Protocol
+from collections.abc import Callable
+from typing import Protocol
 
 from niyom.models import ListingRow
 
 # Optional normalizer; never a hard dependency for import.
+_bn_normalize: Callable[..., str] | None
 try:
     from banglish_normalizer import normalize as _bn_normalize
 except Exception:  # pragma: no cover

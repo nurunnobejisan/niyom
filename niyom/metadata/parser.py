@@ -107,10 +107,7 @@ def parse_listing_row(row: ListingRow, text: str = "") -> Circular:
     if dept and number:
         num = number.replace("/", "-")
         year = date.iso[:4] if date.iso else ""
-        if year and year not in num:
-            cid = f"c-{dept}-{num}-{year}"
-        else:
-            cid = f"c-{dept}-{num}"
+        cid = f"c-{dept}-{num}-{year}" if year and year not in num else f"c-{dept}-{num}"
         cid = re.sub(r"[^0-9A-Za-z-]+", "-", cid).lower()
     return Circular(
         id=cid,

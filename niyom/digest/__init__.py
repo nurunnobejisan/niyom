@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import os
 import smtplib
-import urllib.request
 import urllib.parse
-import json
+import urllib.request
+from collections.abc import Iterable
 from email.message import EmailMessage
-from typing import Iterable
 
 from niyom.models import Circular
 

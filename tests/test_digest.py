@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from niyom.metadata.dates import extract_effective_date
 from niyom.digest import build_digest_text, filter_by_topic
+from niyom.metadata.dates import extract_effective_date
 from niyom.models import Circular
 
 
