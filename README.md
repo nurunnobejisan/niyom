@@ -31,6 +31,8 @@ niyom update --pages 5 --pdfs 50
 niyom search "loan rescheduling" --as-of 2025-06-30
 ```
 
+**Demo:** a `niyom search --as-of` terminal capture will be added here.
+
 **Example:** `niyom status_as_of("c-brpd-12-2025", "2026-11-28")` returns the status plus amendment chain. Retrieval accuracy: **not measured yet**.
 
 ## Why
