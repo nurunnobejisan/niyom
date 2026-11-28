@@ -8,6 +8,7 @@ from typing import Protocol
 
 from niyom.models import ListingRow
 
+
 def _load_normalizer() -> Callable[..., str] | None:
     """Optional normalizer; never a hard dependency for import."""
     try:
