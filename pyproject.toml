@@ -43,6 +43,7 @@ dependencies = [
     "rich>=13.0",
     "pydantic>=2.6",
     "python-dateutil>=2.9",
+    "banglish-normalizer>=0.1.0",
 ]
 
 [project.optional-dependencies]
