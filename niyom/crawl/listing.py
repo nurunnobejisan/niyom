@@ -19,6 +19,14 @@ from bs4 import BeautifulSoup
 
 from niyom.models import ListingRow
 
+# Broad date detection for listing columns (English + Bangla month names).
+_DATE_HINT = re.compile(
+    r"\d{1,2}\s+[A-Za-z\u0980-\u09FF]{3,}\s+\d{2,4}"  # "15 June 2025"
+    r"|\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4}"                # "10/03/2025"
+    r"|\d{4}[/\-]\d{1,2}[/\-]\d{1,2}"                   # ISO
+    r"|\d{1,2}\s+[A-Za-z\u0980-\u09FF]{3,},?\s*\d{4}"
+)
+
 NOT_AVAILABLE = re.compile(r"not available|প্রকাশিত নেই|নেই", re.I)
 
 # Link text that indicates a download rather than a detail page
@@ -53,13 +61,13 @@ def parse_listing_page(html: str, source_page: str = "") -> list[ListingRow]:
                 continue
             # Column layouts seen: [date, title, english, bangla] or
             # [sl, date, title, english, bangla]
-            if len(texts) >= 4 and _DATE_RE.search(texts[0]):
+            if len(texts) >= 4 and _DATE_HINT.search(texts[0]):
                 date_raw, title = texts[0], texts[1]
                 eng_cell, bn_cell = cells[2], cells[3]
-            elif len(texts) >= 5 and _DATE_RE.search(texts[1]):
+            elif len(texts) >= 5 and _DATE_HINT.search(texts[1]):
                 date_raw, title = texts[1], texts[2]
                 eng_cell, bn_cell = cells[3], cells[4]
-            elif len(texts) >= 2 and _DATE_RE.search(texts[0]):
+            elif len(texts) >= 2 and _DATE_HINT.search(texts[0]):
                 date_raw, title = texts[0], texts[1]
                 eng_cell = bn_cell = cells[-1]
             else:

@@ -59,6 +59,7 @@ def crawl_listings(
     max_pages: int = 20,
     follow_pagination: bool = True,
     on_page=None,
+    parse_listing=None,
 ) -> CrawlResult:
     """Walk circular listing pages (English + Bangla by default).
 
@@ -85,7 +86,8 @@ def crawl_listings(
         except Exception as exc:  # network/parse errors must not kill a resume
             result.errors.append(f"{url}: {exc}")
             continue
-        rows = parse_listing_page(html, source_page=url)
+        parser = parse_listing if parse_listing is not None else parse_listing_page
+        rows = parser(html, source_page=url)
         result.rows.extend(rows)
         result.pages_visited += 1
         if url not in state.visited_pages:
