@@ -8,12 +8,16 @@ from typing import Protocol
 
 from niyom.models import ListingRow
 
-# Optional normalizer; never a hard dependency for import.
-_bn_normalize: Callable[..., str] | None
-try:
-    from banglish_normalizer import normalize as _bn_normalize
-except Exception:  # pragma: no cover
-    _bn_normalize = None
+def _load_normalizer() -> Callable[..., str] | None:
+    """Optional normalizer; never a hard dependency for import."""
+    try:
+        from banglish_normalizer import normalize
+    except Exception:  # pragma: no cover
+        return None
+    return normalize
+
+
+_bn_normalize = _load_normalizer()
 
 
 class Source(Protocol):
