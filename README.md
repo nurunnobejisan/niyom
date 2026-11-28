@@ -178,4 +178,6 @@ See [CITATION.cff](CITATION.cff).
 [Nurunnobe Jisan](https://github.com/nurunnobejisan) · part of the
 [Bangla AI Stack](https://github.com/nurunnobejisan) series.**
 
+Contact: [LinkedIn](https://www.linkedin.com/in/nurunnobe/) · [X](https://twitter.com/nurunnobejisan) · [Facebook](https://www.facebook.com/nurunnobejisan) · [Instagram](https://www.instagram.com/nurunnobejisan/) · [Fiverr](https://www.fiverr.com/nurunnobejisan)
+
 *নিয়ম (Niyom) — বাংলাদেশ ব্যাংকের সার্কুলার, একটি জীবন্ত নলেজ গ্রাফ হিসেবে।*
