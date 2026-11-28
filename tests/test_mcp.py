@@ -1,156 +1,172 @@
+"""Contract tests for the niyom-mcp stdio server.
+
+Every published tool must return a source link and the disclaimer.  Tools are
+called by their documented names — the old tests used names that do not exist
+and passed because unknown tools also return a content block.
+"""
+
 from __future__ import annotations
 
+import io
+import json
+from pathlib import Path
+
+from niyom.config import DISCLAIMER
 from niyom.core import Niyom
-from niyom.mcp.server import _days_ago, _sources, _today, call_tool, handle_message
+from niyom.mcp.server import (
+    PROTOCOL_VERSION,
+    TOOLS,
+    call_tool,
+    handle_message,
+    serve,
+)
+from niyom.storage.db import Database
+
+TOOL_NAMES = {
+    "search_circulars",
+    "get_circular",
+    "amendment_chain",
+    "rules_as_of",
+    "whats_new",
+}
 
 
-def test_mcp_sources(populated_db):
-    populated_db = Niyom(populated_db)
-    s = _sources(populated_db)
-    assert isinstance(s, dict)
+def _result(niyom: Niyom, name: str, args: dict) -> dict:
+    blocks = call_tool(niyom, name, args)
+    assert len(blocks) == 1
+    assert blocks[0]["type"] == "text"
+    document = json.loads(blocks[0]["text"])
+    assert document["disclaimer"] == DISCLAIMER
+    return document["result"]
 
 
-def test_mcp_call_tool_search(populated_db):
-    n = Niyom(populated_db)
-    res = call_tool(n, "search", {"query": "loan", "limit": 5})
-    assert isinstance(res, list)
+def test_tools_list_contract():
+    assert {tool["name"] for tool in TOOLS} == TOOL_NAMES
+    for tool in TOOLS:
+        assert DISCLAIMER in tool["description"]
+        assert tool["inputSchema"]["type"] == "object"
+        assert "properties" in tool["inputSchema"]
 
 
-def test_mcp_call_tool_get(populated_db):
-    n = Niyom(populated_db)
-    res = call_tool(n, "get_circular", {"id": "c-brpd-12-2025"})
-    assert isinstance(res, list)
+def test_initialize_contract(populated_db):
+    out = handle_message(Niyom(populated_db), {
+        "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {},
+    })
+    assert out is not None
+    result = out["result"]
+    assert result["protocolVersion"] == PROTOCOL_VERSION
+    assert result["capabilities"] == {"tools": {}}
+    assert result["serverInfo"]["name"] == "niyom"
 
 
-def test_mcp_call_tool_status(populated_db):
-    n = Niyom(populated_db)
-    res = call_tool(n, "status_as_of", {"id": "c-brpd-12-2025", "date": "2025-06-30"})
-    assert isinstance(res, list)
+def test_search_circulars_returns_sources(populated_db):
+    result = _result(Niyom(populated_db), "search_circulars", {"query": "loan", "limit": 5})
+    assert result["count"] > 0
+    assert result["hits"][0]["id"] == "c-brpd-12-2025"
+    assert result["hits"][0]["source_url"]
 
 
-def test_mcp_call_tool_chain(populated_db):
-    n = Niyom(populated_db)
-    res = call_tool(n, "chain", {"id": "c-brpd-12-2025"})
-    assert isinstance(res, list)
+def test_get_circular_returns_metadata_and_sources(populated_db):
+    result = _result(Niyom(populated_db), "get_circular", {
+        "circular_id": "c-brpd-12-2025",
+    })
+    assert result["circular"]["id"] == "c-brpd-12-2025"
+    assert result["source_url"]
+    assert "status_today" in result
+    assert isinstance(result["outgoing_relations"], list)
+    assert isinstance(result["incoming_relations"], list)
 
 
-def test_mcp_call_tool_whats_new(populated_db):
-    n = Niyom(populated_db)
-    res = call_tool(n, "whats_new", {"since": "2024-01-01"})
-    assert isinstance(res, list)
+def test_get_circular_unknown_is_explicit(populated_db):
+    result = _result(Niyom(populated_db), "get_circular", {"circular_id": "c-missing"})
+    assert "unknown circular" in result["error"]
 
 
-def test_mcp_call_tool_unknown(populated_db):
-    n = Niyom(populated_db)
-    res = call_tool(n, "nope", {})
-    assert isinstance(res, list)
+def test_amendment_chain_has_causal_order(populated_db):
+    result = _result(Niyom(populated_db), "amendment_chain", {
+        "circular_id": "c-brpd-12-2025",
+    })
+    assert result["count"] == 2
+    assert result["chain"][0]["id"] == "c-brpd-12-2025"
+    assert result["chain"][1]["id"] == "c-brpd-04-2023"
+    assert result["chain"][0]["source_url"]
 
 
-def test_mcp_handle_message(populated_db):
-    msg = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-    n = Niyom(populated_db)
-    out = handle_message(n, msg)
-    assert isinstance(out, (dict, type(None)))
+def test_rules_as_of_requires_date_and_returns_rules(populated_db):
+    niyom = Niyom(populated_db)
+    missing = _result(niyom, "rules_as_of", {})
+    assert "date is required" in missing["error"]
+    result = _result(niyom, "rules_as_of", {"date": "2025-06-30"})
+    assert result["as_of"] == "2025-06-30"
+    assert result["count"] == 2
+    assert any(rule["source_url"] for rule in result["rules"])
 
 
-def test_mcp_handle_message_call(populated_db):
-    msg = {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
-           "params": {"name": "search", "arguments": {"query": "loan"}}}
-    n = Niyom(populated_db)
-    out = handle_message(n, msg)
-    assert isinstance(out, (dict, type(None)))
+def test_rules_as_of_with_query(populated_db):
+    result = _result(Niyom(populated_db), "rules_as_of", {
+        "date": "2025-06-30", "query": "loan",
+    })
+    assert result["count"] > 0
+    assert "snippet" in result["rules"][0]
 
 
-def test_today_days_ago():
-    assert isinstance(_today(), str)
-    assert isinstance(_days_ago(3), str)
+def test_whats_new_returns_sources(populated_db):
+    result = _result(Niyom(populated_db), "whats_new", {"since": "2024-01-01"})
+    assert result["since"] == "2024-01-01"
+    assert result["count"] >= 1
+    assert result["circulars"][0]["source_url"]
 
 
-def test_mcp_serve_io(populated_db, tmp_path):
-    import io
-    db_path = tmp_path / "t.db"
-    from niyom.storage.db import Database
+def test_unknown_tool_is_explicit(populated_db):
+    result = _result(Niyom(populated_db), "does-not-exist", {})
+    assert "unknown tool" in result["error"]
+
+
+def test_handle_message_tools_call_round_trip(populated_db):
+    out = handle_message(Niyom(populated_db), {
+        "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+        "params": {"name": "search_circulars", "arguments": {"query": "loan"}},
+    })
+    assert out is not None
+    assert out["id"] == 2
+    assert out["result"]["isError"] is False
+    assert DISCLAIMER in out["result"]["content"][0]["text"]
+
+
+def test_handle_message_unknown_method_and_notifications(populated_db):
+    niyom = Niyom(populated_db)
+    assert handle_message(niyom, {"method": "notifications/initialized"}) is None
+    assert "result" in handle_message(niyom, {"id": 5, "method": "ping"})
+    assert "result" in handle_message(niyom, {"id": 6, "method": "tools/list"})
+    unknown = handle_message(niyom, {"id": 7, "method": "foo"})
+    assert unknown is not None and unknown["error"]["code"] == -32601
+
+
+def test_serve_stdio_round_trip(populated_db, tmp_path: Path):
+    db_path = tmp_path / "mcp.db"
     db = Database(db_path)
-    for c in populated_db.all_circulars():
-        db.upsert_circular(c)
-    for r in populated_db.all_relations():
-        db.insert_relation(r)
+    for circular in populated_db.all_circulars():
+        db.upsert_circular(circular)
+    for relation in populated_db.all_relations():
+        db.insert_relation(relation)
     db.close()
-    inp = io.StringIO('{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n')
+
+    lines = [
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+         "params": {"name": "get_circular",
+                    "arguments": {"circular_id": "c-brpd-12-2025"}}},
+    ]
+    inp = io.StringIO("".join(json.dumps(line) + "\n" for line in lines))
     out = io.StringIO()
-    rc = __import__("niyom.mcp.server", fromlist=["serve"]).serve(db_path, stdin=inp, stdout=out)
-    assert rc == 0
-    assert out.getvalue()
+    assert serve(db_path, stdin=inp, stdout=out) == 0
+    responses = [json.loads(line) for line in out.getvalue().splitlines()]
+    assert [response["id"] for response in responses] == [1, 2]
+    assert len(responses[0]["result"]["tools"]) == len(TOOL_NAMES)
+    assert DISCLAIMER in responses[1]["result"]["content"][0]["text"]
 
 
-def test_mcp_all_tools(populated_db):
-    n = Niyom(populated_db)
-    for name, args in [
-        ("search_circulars", {"query": "loan", "limit": 5}),
-        ("amendment_chain", {"circular_id": "c-brpd-12-2025"}),
-        ("rules_as_of", {"date": "2025-06-30", "query": "loan"}),
-        ("rules_as_of", {"date": "2025-06-30"}),
-        ("whats_new", {"since": "2024-01-01"}),
-    ]:
-        res = call_tool(n, name, args)
-        assert isinstance(res, list)
-
-
-def test_mcp_handle_initialize(populated_db):
-    n = Niyom(populated_db)
-    msg = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}
-    out = handle_message(n, msg)
-    assert out is not None
-
-
-def test_mcp_handle_tools_call_missing(populated_db):
-    n = Niyom(populated_db)
-    msg = {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "search_circulars", "arguments": {"query": "loan"}}}
-    out = handle_message(n, msg)
-    assert out is not None
-
-
-def test_mcp_handle_notifications(populated_db):
-    n = Niyom(populated_db)
-    msg = {"jsonrpc": "2.0", "method": "notifications/initialized"}
-    assert handle_message(n, msg) is None
-    msg2 = {"jsonrpc": "2.0", "method": "ping", "id": 5}
-    assert handle_message(n, msg2) is not None
-    msg3 = {"jsonrpc": "2.0", "method": "tools/list", "id": 6}
-    assert handle_message(n, msg3) is not None
-    msg4 = {"jsonrpc": "2.0", "method": "foo", "id": 7}
-    out = handle_message(n, msg4)
-    assert out is not None and "error" in out
-    msg5 = {"jsonrpc": "2.0", "method": "foo"}
-    assert handle_message(n, msg5) is None
-
-
-def test_mcp_handle_tools_call_exception(populated_db):
-    n = Niyom(populated_db)
-    msg = {"jsonrpc": "2.0", "id": 8, "method": "tools/call",
-           "params": {"name": "get_circular", "arguments": {"circular_id": None}}}
-    out = handle_message(n, msg)
-    assert out is not None
-
-
-def test_mcp_serve_missing_db(tmp_path):
-    import io
-    inp = io.StringIO("")
+def test_serve_missing_db_is_explicit(tmp_path: Path):
     out = io.StringIO()
-    rc = __import__("niyom.mcp.server", fromlist=["serve"]).serve(tmp_path / "nope.db", stdin=inp, stdout=out)
-    assert rc == 1
-    assert out.getvalue()
-
-
-def test_mcp_serve_with_bad_json(tmp_path):
-    import io
-
-    from niyom.storage.db import Database
-    dbp = tmp_path / "t.db"
-    db = Database(dbp)
-    db.close()
-    inp = io.StringIO('not json\n{"jsonrpc":"2.0","id":1,"method":"ping"}\n\n')
-    out = io.StringIO()
-    rc = __import__("niyom.mcp.server", fromlist=["serve"]).serve(dbp, stdin=inp, stdout=out)
-    assert rc == 0
-    assert out.getvalue()
+    assert serve(tmp_path / "missing.db", stdin=io.StringIO(""), stdout=out) == 1
+    assert "error" in json.loads(out.getvalue())

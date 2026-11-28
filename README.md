@@ -72,7 +72,7 @@ crawl → fetch PDFs (cache) → detect encoding → extract text → parse meta
 - **Python library** — `Niyom.load()`, `search()`, `status_as_of()`, `chain()`
 - **CLI** — `niyom update | search | show | chain | as-of | whats-new | review`
 - **REST API** — read-only FastAPI, deployable to AWS Lambda (Mangum)
-- **MCP server** — `niyom-mcp` with 5 tools for Claude Desktop / Cursor
+- **MCP server** — `niyom-mcp` with 5 tools for Claude Desktop / Cursor ([contract and setup](docs/mcp.md))
 - **Static site** — search, per-circular timelines, topic pages, weekly digest,
   বাংলা/English toggle (GitHub Pages)
 - **One portable artifact** — `niyom.db` (SQLite + FTS5), plus JSONL/Parquet/
