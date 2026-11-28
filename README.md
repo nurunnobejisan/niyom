@@ -22,6 +22,17 @@ circulars. It answers questions like:
 > here. Every result Niyom returns carries this disclaimer and the source
 > link.
 
+**Problem:** Bangladesh Bank circulars amend and repeal earlier ones; answering “what is the rule today?” means tracing PDFs in Bangla and English by hand.
+
+**Quickstart:**
+```bash
+uv venv --python 3.12 .venv && uv pip install -e ".[dev]"
+niyom update --pages 5 --pdfs 50
+niyom search "loan rescheduling" --as-of 2025-06-30
+```
+
+**Example:** `niyom status_as_of("c-brpd-12-2025", "2026-11-28")` returns the status plus amendment chain. Retrieval accuracy: **not measured yet**.
+
 ## Why
 
 Bangladesh Bank publishes circulars as listing pages with PDF downloads
