@@ -115,3 +115,30 @@ def _mk(year: str, month: str, day: str, raw: str) -> ParsedDate:
     if not (1 <= mo <= 12 and 1 <= d <= 31 and 1990 <= y <= 2100):
         return ParsedDate(raw=raw, calendar="unknown")
     return ParsedDate(iso=f"{y:04d}-{mo:02d}-{d:02d}", raw=raw)
+
+
+# --- Effective-date extraction (English + Bangla) ----------------------------
+
+_EFFECTIVE_EN = re.compile(
+    r"(?:effective|applicable|with\s+effect)\s*(?:from|date|on)?\s*[:\-]?\s*"
+    r"(\d{1,2}\s+[A-Za-z]{3,9}\.?\s+\d{2,4}|\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4}|\d{4}[/\-]\d{1,2}[/\-]\d{1,2})",
+    re.I,
+)
+_EFFECTIVE_BN = re.compile(
+    r"(?:কার্যকর(?:\s+তারিখ)?|কার্যকর\s+হবে|তারিখ\s+হতে|কার্যকর\s+হইবে)\s*[:\-]?\s*"
+    r"(\d{1,2}\s+[\u0980-\u09FF]{3,}\.?\s+\d{2,4}|\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4})",
+    re.I,
+)
+
+
+def extract_effective_date(text: str) -> str:
+    """Best-effort ISO effective date from a circular's text. '' when not found."""
+    if not text:
+        return ""
+    for pat in (_EFFECTIVE_EN, _EFFECTIVE_BN):
+        m = pat.search(text)
+        if m:
+            pd = parse_date(m.group(1))
+            if pd.iso:
+                return pd.iso
+    return ""
