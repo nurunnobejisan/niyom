@@ -2,7 +2,7 @@
 
 > **Niyom (নিয়ম) — Bangladesh Bank circulars, as a living knowledge graph.**
 
-[![CI](https://img.shields.io/badge/CI-pytest%20%2B%20ruff%20%2B%20mypy-blue)](#)
+[![CI](https://github.com/nurunnobejisan/niyom/actions/workflows/ci.yml/badge.svg)](https://github.com/nurunnobejisan/niyom/actions/workflows/ci.yml)
 [![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/code%20license-MIT-green)](LICENSE)
 [![Data license: CC BY 4.0 (pending)](https://img.shields.io/badge/data%20license-CC%20BY%204.0%20(pending)-orange)](LICENSE-DATA)
@@ -61,12 +61,17 @@ dataset or graph.** (We never claim 100% uniqueness — if you know of one,
 | [TIDE, arXiv 2608.08512](https://arxiv.org/abs/2608.08512) | Bangladesh customs temporal-QA benchmark | Time-aware version resolution precedent; different corpus |
 | LegalRAG | Bangladesh Police Gazettes | Different document class |
 
-## What you get
+## Architecture & Data Flow
 
-```
-crawl → fetch PDFs (cache) → detect encoding → extract text → parse metadata
-      → extract references & relations → build graph (+ effective dates)
-      → topic tagging → index (FTS5 + optional embeddings) → API / MCP / site
+```mermaid
+flowchart LR
+    BB["BB / BFIU Circular Pages"] --> CRAWL["Polite Crawler + PDF Cache"]
+    CRAWL --> EXT["Encoding Detector (Unicode/Bijoy/OCR)"]
+    EXT --> REL["Metadata & Relation Extractor (amend/supersede/repeal)"]
+    REL --> DB["SQLite + FTS5 Knowledge Graph (niyom.db)"]
+    DB --> CLI["niyom CLI & Static Site"]
+    DB --> API["FastAPI REST API (Lambda/Uvicorn)"]
+    DB --> MCP["niyom-mcp (stdio JSON-RPC 2.0)"]
 ```
 
 - **Python library** — `Niyom.load()`, `search()`, `status_as_of()`, `chain()`
@@ -77,6 +82,57 @@ crawl → fetch PDFs (cache) → detect encoding → extract text → parse meta
   বাংলা/English toggle (GitHub Pages)
 - **One portable artifact** — `niyom.db` (SQLite + FTS5), plus JSONL/Parquet/
   GraphML exports
+
+## MCP Server Setup (`niyom-mcp`)
+
+The stdio MCP server (`niyom/mcp/server.py`) implements JSON-RPC 2.0 over stdio and works offline against `niyom.db`.
+
+| Tool | Purpose |
+| --- | --- |
+| `search_circulars` | BM25 full-text search (Bangla + English) with optional `as_of`, `topic`, and `department` filters |
+| `get_circular` | Full metadata, extracted text, topics, incoming/outgoing relations, and today's status |
+| `amendment_chain` | Causal amendment/supersession chain around a circular |
+| `rules_as_of` | Circulars in force on a given `YYYY-MM-DD` date |
+| `whats_new` | Circulars issued since a date |
+
+Example Claude Desktop / Cursor MCP configuration:
+
+```json
+{
+  "mcpServers": {
+    "niyom": {
+      "command": "niyom-mcp",
+      "args": ["--db", "/path/to/niyom/data/niyom.db"]
+    }
+  }
+}
+```
+
+## REST API Endpoints (`niyom/api/app.py`)
+
+Every response wraps `{"disclaimer": "...", "data": ...}` with source URLs preserved.
+
+| Endpoint | Description |
+| --- | --- |
+| `GET /health` | Service status and version |
+| `GET /stats` | Corpus and relation counts |
+| `GET /search?q=...&as_of=...` | BM25 search with optional date/department/topic filters |
+| `GET /circulars/{id}` | Circular metadata, extracted text, and topics |
+| `GET /circulars/{id}/relations` | Outgoing and incoming amendment/reference edges |
+| `GET /circulars/{id}/status?date=YYYY-MM-DD` | Effective status as of `date` |
+| `GET /circulars/{id}/chain` | Causal amendment chain |
+| `GET /as-of/{date}` | Active circulars on `date` |
+| `GET /whats-new?since=YYYY-MM-DD` | Recent circulars issued since `since` |
+| `GET /topics` & `GET /topics/{slug}` | Canonical bilingual topics and circulars |
+
+## Graph & Storage Schema (`niyom/storage/db.py`)
+
+| Table / Virtual Table | Role |
+| --- | --- |
+| `circulars` | Node table: `id`, `title`, `title_bn`, `title_en`, `number`, `date`, `department`, `doc_type`, `source_url`, `pdf_url`, `content_hash`, `text`, `quality` |
+| `relations` | Directed edge table: `source_id`, `relation`, `target_ref`, `target_id`, `evidence`, `confidence`, `method`, `effective_date` |
+| `topics` & `circular_topics` | Canonical bilingual topic slugs and m:n circular mappings |
+| `circulars_fts` | SQLite FTS5 external-content BM25 index over `title` and `text` |
 
 ## Install
 
@@ -165,11 +221,18 @@ digests/          weekly bilingual digests
 data/             RAW CACHE — gitignored, never committed
 ```
 
+## Ecosystem
+
+Part of the [`nurunnobejisan`](https://github.com/nurunnobejisan/nurunnobejisan) Bangla AI Stack:
+
+- [`BanglaTau`](https://github.com/nurunnobejisan/BanglaTau) — Executable tool-calling benchmark for Bangla/Banglish agents
+- [`banglish-normalizer`](https://github.com/nurunnobejisan/banglish-normalizer) — Detection, transliteration, and normalization for Banglish & Bangla text
+- [`lambda-afterwork`](https://github.com/nurunnobejisan/lambda-afterwork) — Post-response background execution & AST checker for AWS Lambda
+- [`SEO-Studio`](https://github.com/nurunnobejisan/SEO-Studio) — Universal SEO & GEO auditing web app and Chrome MV3 extension
+
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) (বাংলা: [CONTRIBUTING.bn.md](CONTRIBUTING.bn.md)).
-Good first issues: verify 20 relations, add topic keywords, improve a regex,
-translate a docs page, add an OCR fixture.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) (বাংলা: [CONTRIBUTING.bn.md](CONTRIBUTING.bn.md)) or browse [open `good first issue`s](https://github.com/nurunnobejisan/niyom/labels/good%20first%20issue) (`#1 Verify 20 relations manually`, `#2 Add topic keywords`, improve regex patterns, translate docs, or add an OCR fixture).
 
 ## Citation
 
