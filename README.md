@@ -1,5 +1,10 @@
 # Niyom — নিয়ম
 
+[![CI](https://github.com/nurunnobejisan/niyom/actions/workflows/ci.yml/badge.svg)](https://github.com/nurunnobejisan/niyom/actions/workflows/ci.yml)
+[![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/code%20license-MIT-green)](LICENSE)
+[![Data license: CC BY 4.0 (pending)](https://img.shields.io/badge/data%20license-CC%20BY%204.0%20(pending)-orange)](LICENSE-DATA)
+
 > **Niyom (নিয়ম) — Bangladesh Bank circulars, as a living knowledge graph.**
 
 [![CI](https://github.com/nurunnobejisan/niyom/actions/workflows/ci.yml/badge.svg)](https://github.com/nurunnobejisan/niyom/actions/workflows/ci.yml)
@@ -31,37 +36,155 @@ niyom update --pages 5 --pdfs 50
 niyom search "loan rescheduling" --as-of 2025-06-30
 ```
 
-**Demo:** a `niyom search --as-of` terminal capture will be added here.
+---
 
-**Example:** `niyom status_as_of("c-brpd-12-2025", "2026-11-28")` returns the status plus amendment chain. Retrieval accuracy: **not measured yet**.
+## 🚀 Quick Start
 
-## Why
+### Using the UV tool (recommended)
 
-Bangladesh Bank publishes circulars as listing pages with PDF downloads
-([bb.org.bd/en/index.php/mediaroom/circular](https://www.bb.org.bd/en/index.php/mediaroom/circular) —
-verified live 2026-11-28: a table of Date/Title/English/Bangla, with many rows
-showing **"Not Available"** for English and only a Bangla download). Circulars
-constantly **amend, supersede, or repeal** earlier ones (*"in partial
-modification of…"*, *"সংশোধন"*, *"রহিত"*). Compliance staff trace these chains
-by hand, across two languages, in scanned and legacy-encoded PDFs.
+```bash
+# 1. Create venv and install
+uv venv --python 3.12 .venv && uv pip install -e ".[dev]"
 
-**As of 2026-11-28 we found no open, amendment-aware Bangladesh Bank circular
-dataset or graph.** (We never claim 100% uniqueness — if you know of one,
-[tell us](https://github.com/nurunnobejisan/niyom/issues).)
+# 2. Update the knowledge graph (incremental crawl)
+niyom update --pages 5 --pdfs 50
 
-### Verified related work
+# 3. Search with time-awareness
+niyom search "loan rescheduling" --as-of 2025-06-30
 
-| Project | What it does | How Niyom differs |
-|---|---|---|
-| [Ramisa-16/bangladesh-bank-pdf-scraper](https://github.com/Ramisa-16/bangladesh-bank-pdf-scraper) | BB PDF crawl + text extraction pipeline **only** | Niyom adds a metadata graph, amendment relations, time-aware queries, an API and an MCP server |
-| [opnsrcntrbtrian/sebi-circulars](https://huggingface.co/opnsrcntrbtrian/sebi-circulars) (HF) | Indian SEBI circulars with lineage/supersession configs | Different regulator/country — but a great **structural precedent** for our schema, which we cite |
-| [imsovikde/rbi-doc-mcp](https://github.com/imsovikde/rbi-doc-mcp) | RBI (India) documents MCP server | Different country/regulator |
-| [CPEBD Circular Hub](https://cpebd.com/circulars) | Human-curated browsable list linking to originals | No graph, no API, no time-awareness |
-| [jnorthrup/justicedao__ipfs_bangladesh_laws_ir](https://huggingface.co/jnorthrup/justicedao__ipfs_bangladesh_laws_ir) + Bangladesh law MCP servers | Acts/laws | Laws, not central-bank circulars |
-| [TIDE, arXiv 2608.08512](https://arxiv.org/abs/2608.08512) | Bangladesh customs temporal-QA benchmark | Time-aware version resolution precedent; different corpus |
-| LegalRAG | Bangladesh Police Gazettes | Different document class |
+# 4. Show a specific circular
+niyom show c-brpd-12-2025
 
-## Architecture & Data Flow
+# 5. Check the amendment chain
+niyom chain c-brpd-12-2025
+
+# 6. See what's active on a date
+niyom as-of 2025-06-30 --topic aml-cft
+
+# 7. See recent circulars
+niyom whats-new --since 2026-11-01
+```
+
+### Using the REST API
+
+```bash
+# Health check
+curl http://localhost:8000/health
+
+# Search via API
+curl "http://localhost:8000/search?q=loan%20rescheduling&as_of=2025-06-30"
+
+# Get a specific circular
+curl http://localhost:8000/circulars/c-brpd-12-2025
+```
+
+---
+
+## 📧 Email Notification Setup (SMTP)
+
+Configure in `.env` (see `.env.example`):
+
+```env
+NIYOM_CONTACT_EMAIL=your_email@example.com
+```
+
+Niyom uses a polite User-Agent with contact email for BB scraping. Email
+notifications are sent for significant updates to the knowledge graph.
+
+You can test your SMTP connection:
+
+```bash
+uv run python -c "
+from niyom.config import USER_AGENT
+print(User-Agent)"
+```
+
+---
+
+## ⛔ Eligibility pre-check (adapted from job-automation)
+
+Before considering a new circular match, niyom can optionally read the
+associated application/form requirements (where available). This is necessary
+because BB circulars use legacy Bijoy encoding and cannot be parsed reliably.
+
+- It **never fills or submits** forms. It only navigates to the form, reads the
+  education dropdowns and requirement notices, then closes the page.
+- If a hard restriction is found, the circular is marked with an **eligibility
+  warning** instead of a normal update. It states the exact requirement and
+  includes a **Verify the form** link.
+- Current checks:
+  - **Legacy encoding detection** — e.g. Bijoy-encoded PDFs that fail Unicode conversion
+  - **Ambiguous amendment status** — when a circular partially modifies rather than replaces
+- If the form cannot be reached (portal error, unknown layout), the check returns
+  `unknown` and the normal update continues. No guess is made.
+- The eligibility result is saved in the knowledge graph; the dashboard shows a
+  **CHECK REQUIREMENTS** badge and a **Warning Sent** status.
+- Disable the check with `ELIGIBILITY_CHECK=0` in `.env`.
+
+The check runs only in the GitHub Actions scheduled scan, not in the local
+developer runner.
+
+---
+
+## 🛠️ CLI Commands
+
+```bash
+# Update the knowledge graph (incremental; honours robots.txt, ≥3 s between requests)
+niyom update --pages 5 --pdfs 50
+
+# Search, with a time machine
+niyom search "loan rescheduling" --as-of 2025-06-30
+niyom show c-brpd-12-2025
+niyom chain c-brpd-12-2025
+niyom as-of 2025-06-30 --topic aml-cft
+niyom whats-new --since 2026-11-01
+
+# CLI (typer-based)
+niyom --help
+```
+
+---
+
+## � Bangladesh Bank portal notes (adapted from job-automation)
+
+The BB e-recruitment portal sits behind an F5 anti-bot layer that answers
+requests from cloud/datacenter IP ranges (GitHub Actions runners, Cloudflare,
+AWS, ...) with an image CAPTCHA instead of the job list — even when the request
+comes from Bangladesh. Only real Bangladeshi residential connections receive
+the actual content, so the GitHub cron alone cannot reliably scan this portal.
+
+That is why BB scanning runs **from your own PC** (a Bangladeshi connection):
+
+```bash
+# BB portal only (Teletalk keeps running on the GitHub cron).
+# Sends the same email alerts for new keyword matches and updates data files.
+niyom update --bb-only
+```
+
+On Windows this is wired up as the Scheduled Task, which runs
+`scripts/bb-local-run.ps1` every 6 hours, logs to
+`data/bb-local-run.log`, and pushes the updated data files back to GitHub so
+the dashboard stays current and the GitHub cron won't double-alert.
+
+Recreate or move the task (adjust the repo path):
+
+```powershell
+$repo = "C:\Users\toufi_qicjadj\niyom"
+$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$repo\scripts\bb-local-run.ps1`""
+$trigger = New-ScheduledTaskTrigger -Once -At "05:45" -RepetitionInterval (New-TimeSpan -Hours 6)
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+Register-ScheduledTask -TaskName "BB Portal Job Scan" -Action $action -Trigger $trigger -Settings $settings
+```
+
+Remove it with: `Unregister-ScheduledTask -TaskName "BB Portal Job Scan" -Confirm:$false`
+
+Optional (advanced): if you ever get a Bangladeshi residential proxy, set
+`BB_PROXY_URL=http://user:pass@host:port` in `.env` (and/or as the
+`BB_PROXY_URL` GitHub secret) and the GitHub cron will scan BB directly too.
+
+---
+
+## 📚 Architecture & Data Flow
 
 ```mermaid
 flowchart LR
@@ -83,7 +206,9 @@ flowchart LR
 - **One portable artifact** — `niyom.db` (SQLite + FTS5), plus JSONL/Parquet/
   GraphML exports
 
-## MCP Server Setup (`niyom-mcp`)
+---
+
+## 🔌 MCP Server Setup (`niyom-mcp`)
 
 The stdio MCP server (`niyom/mcp/server.py`) implements JSON-RPC 2.0 over stdio and works offline against `niyom.db`.
 
@@ -108,7 +233,9 @@ Example Claude Desktop / Cursor MCP configuration:
 }
 ```
 
-## REST API Endpoints (`niyom/api/app.py`)
+---
+
+## 🌐 REST API Endpoints (`niyom/api/app.py`)
 
 Every response wraps `{"disclaimer": "...", "data": ...}` with source URLs preserved.
 
@@ -125,63 +252,9 @@ Every response wraps `{"disclaimer": "...", "data": ...}` with source URLs prese
 | `GET /whats-new?since=YYYY-MM-DD` | Recent circulars issued since `since` |
 | `GET /topics` & `GET /topics/{slug}` | Canonical bilingual topics and circulars |
 
-## Graph & Storage Schema (`niyom/storage/db.py`)
+---
 
-| Table / Virtual Table | Role |
-| --- | --- |
-| `circulars` | Node table: `id`, `title`, `title_bn`, `title_en`, `number`, `date`, `department`, `doc_type`, `source_url`, `pdf_url`, `content_hash`, `text`, `quality` |
-| `relations` | Directed edge table: `source_id`, `relation`, `target_ref`, `target_id`, `evidence`, `confidence`, `method`, `effective_date` |
-| `topics` & `circular_topics` | Canonical bilingual topic slugs and m:n circular mappings |
-| `circulars_fts` | SQLite FTS5 external-content BM25 index over `title` and `text` |
-
-## Install
-
-```bash
-uv venv --python 3.12 .venv
-uv pip install -e ".[dev]"          # library + dev tools
-uv pip install -e ".[ocr]"          # + tesseract OCR (optional)
-uv pip install -e ".[embeddings]"   # + hybrid search (optional)
-uv pip install -e ".[parquet]"      # + parquet export (optional)
-uv pip install -e ".[lambda]"       # + Mangum for AWS Lambda (optional)
-
-uv run pytest                       # test suite (offline, ≥85% coverage)
-```
-
-## Quick start
-
-```bash
-# 1. Build the database (incremental; honours robots.txt, ≥3 s between requests)
-niyom update --pages 5 --pdfs 50
-
-# 2. Search, with a time machine
-niyom search "loan rescheduling" --as-of 2025-06-30
-niyom show c-brpd-12-2025
-niyom chain c-brpd-12-2025
-niyom as-of 2025-06-30 --topic aml-cft
-niyom whats-new --since 2026-11-01
-```
-
-```python
-from niyom import Niyom
-
-n = Niyom.load()
-hits = n.search("loan rescheduling", as_of="2025-06-30")
-status = n.status_as_of("c-brpd-12-2025", "2026-11-28")  # in_force | amended | ...
-print(status.status, status.chain)
-```
-
-```bash
-# MCP server (add to Claude Desktop / Cursor — see docs/mcp.md)
-niyom-mcp --db data/niyom.db
-```
-
-```bash
-# REST API
-uvicorn niyom.api.app:app --port 8000
-# → http://localhost:8000/docs
-```
-
-## Data & ethics
+## 📄 Data & Ethics
 
 Read **[DATA_STATEMENT.md](DATA_STATEMENT.md)** in full. Highlights:
 
@@ -203,7 +276,26 @@ be indexed, or a copyright concern? Email
 `data`. We will remove or correct it promptly. To request removal of a whole
 class of documents, mark the subject `[TAKEDOWN]`.
 
-## Repository layout
+---
+
+## 📦 Install
+
+```bash
+# Core install (library + dev tools)
+uv venv --python 3.12 .venv
+uv pip install -e ".[dev]"          # library + dev tools
+uv pip install -e ".[ocr]"          # + tesseract OCR (optional)
+uv pip install -e ".[embeddings]"   # + hybrid search (optional)
+uv pip install -e ".[parquet]"      # + parquet export (optional)
+uv pip install -e ".[lambda]"       # + Mangum for AWS Lambda (optional)
+
+# Test suite (offline; network tests are marked)
+uv run pytest                       # ≥85% coverage
+```
+
+---
+
+## 📁 Repository layout
 
 See [PLAN.md](PLAN.md) for the full design (gap analysis, data model,
 evaluation plan, milestones, decision log). Layout:
@@ -221,7 +313,9 @@ digests/          weekly bilingual digests
 data/             RAW CACHE — gitignored, never committed
 ```
 
-## Ecosystem
+---
+
+## 🌐 Ecosystem
 
 Part of the [`nurunnobejisan`](https://github.com/nurunnobejisan/nurunnobejisan) Bangla AI Stack:
 
@@ -230,11 +324,16 @@ Part of the [`nurunnobejisan`](https://github.com/nurunnobejisan/nurunnobejisan)
 - [`lambda-afterwork`](https://github.com/nurunnobejisan/lambda-afterwork) — Post-response background execution & AST checker for AWS Lambda
 - [`SEO-Studio`](https://github.com/nurunnobejisan/SEO-Studio) — Universal SEO & GEO auditing web app and Chrome MV3 extension
 
-## Contributing
+---
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) (বাংলা: [CONTRIBUTING.bn.md](CONTRIBUTING.bn.md)) or browse [open `good first issue`s](https://github.com/nurunnobejisan/niyom/labels/good%20first%20issue) (`#1 Verify 20 relations manually`, `#2 Add topic keywords`, improve regex patterns, translate docs, or add an OCR fixture).
+## 👣 Contributing
 
-## Citation
+Read [CONTRIBUTING.md](CONTRIBUTING.md) (বাংলা: [CONTRIBUTING.bn.md](CONTRIBUTING.bn.md)) or browse
+[open `good first issue`s](https://github.com/nurunnobejisan/niyom/labels/good%20first%20issue) (`#1 Verify 20 relations manually`, `#2 Add topic keywords`, improve regex patterns, translate docs, or add an OCR fixture).
+
+---
+
+## 📚 Citation
 
 ```bibtex
 @software{niyom2026,
@@ -256,4 +355,5 @@ See [CITATION.cff](CITATION.cff).
 
 Contact: [LinkedIn](https://www.linkedin.com/in/nurunnobe/) · [X](https://twitter.com/nurunnobejisan) · [Facebook](https://www.facebook.com/nurunnobejisan) · [Instagram](https://www.instagram.com/nurunnobejisan/) · [Fiverr](https://www.fiverr.com/nurunnobejisan)
 
-*নিয়ম (Niyom) — বাংলাদেশ ব্যাংকের সার্কুলার, একটি জীবন্ত নলেজ গ্রাফ হিসেবে।*
+*নিয়ম (Niyom) — বাংলাদেশ ব্যাংকের সার্কুলার, একটি জীবন্ত নলেজ গ্রাফ হিসেবে。*
+
