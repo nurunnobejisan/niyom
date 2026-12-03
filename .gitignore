@@ -42,6 +42,7 @@ site/.cache/
 # --- Secrets (hard rule: never commit secrets) -----------------------------
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 secrets.json
