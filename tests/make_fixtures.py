@@ -51,7 +51,7 @@ def _to_legacy(text: str) -> str:
     U+0980..U+09FF is shifted into 0x80..0xFF (the range our detector flags
     as legacy-suspect). This is NOT a real Bijoy encoding table for the full
     script — real Bijoy coverage stays pending validation
-    (PLAN.md → risks).
+    (see the open items in the issue tracker).
     """
     out = []
     for ch in text:

@@ -30,7 +30,8 @@ uv run python tests/make_fixtures.py
 
 If a real Bijoy-encoded PDF ever becomes available under a redistributable
 license, add it here and update this table — until then, claims about real
-Bijoy coverage stay **pending validation** (see PLAN.md → risks).
+Bijoy coverage stay **pending validation** (see the open items in the issue
+tracker).
 
 ## Fixtures are offline
 

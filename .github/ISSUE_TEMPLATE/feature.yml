@@ -1,0 +1,13 @@
+name: Feature request
+description: An idea for Niyom (crawl, extract, search, exports, MCP, API).
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / motivation
+      description: What user or research problem does this solve?
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution

@@ -179,7 +179,7 @@ class Graph:
 
         Explicit `rel.effective_date` when present; otherwise the *source*
         circular's issue date — an amendment takes effect when the amending
-        circular is issued (documented approximation — PLAN.md → data model).
+        circular is issued (documented approximation).
         """
         if rel.effective_date:
             return rel.effective_date

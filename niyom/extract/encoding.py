@@ -1,6 +1,6 @@
 """Encoding detection for Bangla PDF text layers.
 
-Three cases the pipeline must distinguish (see PLAN.md → pipeline design):
+Three cases the pipeline must distinguish:
 
 1. Unicode Bangla (U+0980–U+09FF) — modern PDFs; use as-is.
 2. Legacy Bijoy/ANSI encoded text — rendered with fonts such as SutonnyMJ or

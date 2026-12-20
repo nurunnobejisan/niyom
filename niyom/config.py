@@ -1,7 +1,7 @@
 """Shared configuration: paths, crawl politeness policy, contact identity.
 
-The contact email is a placeholder. The author MUST replace it before the
-repository goes public (tracked in PLAN.md → open checklist).
+Set ``NIYOM_CONTACT_EMAIL`` to a monitored address before running large crawls.
+When it is unset the crawler advertises the project issue tracker instead.
 """
 
 from __future__ import annotations
@@ -10,9 +10,14 @@ import os
 from pathlib import Path
 
 # --- Identity ---------------------------------------------------------------
-CONTACT_EMAIL = os.environ.get("NIYOM_CONTACT_EMAIL", "CONTACT_EMAIL_TODO@example.com")
+CONTACT_EMAIL = os.environ.get("NIYOM_CONTACT_EMAIL", "").strip()
+CONTACT_URL = (
+    f"mailto:{CONTACT_EMAIL}"
+    if CONTACT_EMAIL
+    else "https://github.com/nurunnobejisan/niyom/issues"
+)
 USER_AGENT = (
-    f"NiyomBot/0.5 (+https://github.com/nurunnobejisan/niyom; contact: {CONTACT_EMAIL}) "
+    f"NiyomBot/0.5 (+https://github.com/nurunnobejisan/niyom; contact: {CONTACT_URL}) "
     "bulk-metadata-research"
 )
 

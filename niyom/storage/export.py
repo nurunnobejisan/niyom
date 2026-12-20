@@ -1,7 +1,7 @@
 """Exports: JSONL (always), Parquet (optional extra), GraphML (pure stdlib).
 
 Each export is written from the SQLite artifact — the DB remains the single
-source of truth (PLAN.md → data model).
+source of truth.
 """
 
 from __future__ import annotations

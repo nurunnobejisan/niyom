@@ -14,7 +14,7 @@ database (only metadata, source URLs, extracted text and content hashes).
 
 ## Employer approval
 
-Employer approval is required before public release (open item in PLAN.md).
+Employer approval is required before public release (open item tracked in the issue tracker).
 
 ## No secrets
 

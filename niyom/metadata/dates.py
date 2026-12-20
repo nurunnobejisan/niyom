@@ -10,7 +10,7 @@ Handles:
 Bangla calendar (বাংলা পঞ্জিকা) dates such as "১ বৈশাখ ১৪৩২" are *detected*
 but not converted — conversion needs an epoch convention we have not validated;
 such dates are returned with calendar="bn" and no ISO date so downstream code
-never silently guesses. See PLAN.md → open questions.
+never silently guesses.
 """
 
 from __future__ import annotations

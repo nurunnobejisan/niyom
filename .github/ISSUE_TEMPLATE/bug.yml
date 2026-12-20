@@ -1,0 +1,28 @@
+name: Bug report
+description: Something in Niyom does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please include the command/output and Python version. For data-related
+        problems, mention the circular ID.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Minimal steps to reproduce.
+      placeholder: "niyom search ... → error: ..."
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+  - type: textarea
+    id: output
+    attributes:
+      label: Full output
+      render: shell

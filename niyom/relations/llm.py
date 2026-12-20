@@ -1,6 +1,6 @@
 """Stage 2: LLM classification of candidate relation pairs.
 
-Design rules (PLAN.md):
+Design rules:
   * the LLM sits behind an interface; tests and CI use MockLLM only —
     no paid API is ever called from tests
   * output must be strict JSON validated against a schema
