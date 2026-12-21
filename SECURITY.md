@@ -2,4 +2,4 @@
 
 Report vulnerabilities privately via
 [GitHub security advisories](https://github.com/nurunnobejisan/niyom/security/advisories/new),
-or open a regular issue with the label `security`. Never commit secrets or PDFs.
+or email **jisanjomadder@gmail.com**. Never commit secrets or PDFs.

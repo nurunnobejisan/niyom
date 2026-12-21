@@ -9,7 +9,7 @@ description = "Niyom (নিয়ম) — an open, time-aware knowledge graph o
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
-authors = [{ name = "Nurunnobe Jisan" }]
+authors = [{ name = "Nurunnobe Jisan", email = "jisanjomadder@gmail.com" }]
 keywords = [
     "bangladesh-bank",
     "circulars",

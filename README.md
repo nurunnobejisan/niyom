@@ -147,8 +147,9 @@ Read **[DATA_STATEMENT.md](DATA_STATEMENT.md)** in full. Highlights:
 - **No PDFs in git.** We store metadata, source URLs, extracted text, content
   hashes — never the PDFs themselves. `data/` (raw cache) is gitignored.
 - **Polite crawling.** robots.txt is checked and honoured; ≥1 request / 3 s;
-  a descriptive User-Agent (set `NIYOM_CONTACT_EMAIL` to add a monitored
-  address); everything is cached so no response is fetched twice.
+  a descriptive User-Agent that identifies the project and contact
+  (`jisanjomadder@gmail.com` unless `NIYOM_CONTACT_EMAIL` is set);
+  everything is cached so no response is fetched twice.
 - **Government publications.** Annotations and extracted text are covered by
   [LICENSE-DATA](LICENSE-DATA), whose status is **pending final decision**
   until the redistribution review and maintainer approval gate are closed.
@@ -157,7 +158,8 @@ Read **[DATA_STATEMENT.md](DATA_STATEMENT.md)** in full. Highlights:
 ### Takedown / contact
 
 Something here shouldn't be — wrong metadata, a document you believe shouldn't
-be indexed, or a copyright concern? Open a
+be indexed, or a copyright concern? Email
+**jisanjomadder@gmail.com** or open a
 [GitHub issue](https://github.com/nurunnobejisan/niyom/issues) with the label
 `data`. For security-sensitive reports, follow [SECURITY.md](SECURITY.md). We
 will remove or correct it promptly. To request removal of a whole class of

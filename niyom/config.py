@@ -1,7 +1,6 @@
 """Shared configuration: paths, crawl politeness policy, contact identity.
 
-Set ``NIYOM_CONTACT_EMAIL`` to a monitored address before running large crawls.
-When it is unset the crawler advertises the project issue tracker instead.
+Set ``NIYOM_CONTACT_EMAIL`` to override the monitored contact address.
 """
 
 from __future__ import annotations
@@ -10,12 +9,8 @@ import os
 from pathlib import Path
 
 # --- Identity ---------------------------------------------------------------
-CONTACT_EMAIL = os.environ.get("NIYOM_CONTACT_EMAIL", "").strip()
-CONTACT_URL = (
-    f"mailto:{CONTACT_EMAIL}"
-    if CONTACT_EMAIL
-    else "https://github.com/nurunnobejisan/niyom/issues"
-)
+CONTACT_EMAIL = os.environ.get("NIYOM_CONTACT_EMAIL", "jisanjomadder@gmail.com").strip()
+CONTACT_URL = f"mailto:{CONTACT_EMAIL}"
 USER_AGENT = (
     f"NiyomBot/0.5 (+https://github.com/nurunnobejisan/niyom; contact: {CONTACT_URL}) "
     "bulk-metadata-research"
