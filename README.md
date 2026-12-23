@@ -88,6 +88,34 @@ crawl → fetch PDFs (cache) → detect encoding → extract text → parse meta
 digest (`niyom/digest`) are placeholder packages today, and `site/` contains
 only a README.
 
+## Sources (plugins)
+
+Circular intake is source-pluggable. Each source implements the `Source`
+protocol in `niyom/sources/`:
+
+- `BangladeshBankSource` — Bangladesh Bank circular listing.
+- `BFIUSource` — BFIU circulars (filtered from the same listing table).
+
+Idempotent ids: `c-<readable>-<short hash>` where the hash is
+`sha256(official_ref_no | url)`. Adding a source is a "good first issue"
+(see below).
+
+## Digest
+
+Topic-filtered digests to Telegram and/or email (secrets from env):
+
+```bash
+niyom digest --topics loan,fx --send          # real send
+niyom digest --topics loan                    # dry run (default)
+```
+
+Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, or `SMTP_HOST`/`SMTP_PORT`/
+`SMTP_USER`/`SMTP_PASS`/`MAIL_FROM`/`MAIL_TO`, or `RESEND_API_KEY`.
+
+A daily GitHub Action (`intake.yml`) runs intake and (optionally) sends the
+digest. Bot commits it makes are `chore: daily intake refresh` on
+`data/crawl_state.json` and `review/queue.csv` only.
+
 ## Install
 
 Requires Python 3.10+.
@@ -177,6 +205,13 @@ digests/          weekly bilingual digests (placeholder)
 site/             static site generator output (planned; placeholder)
 data/             RAW CACHE — gitignored, never committed
 ```
+
+## Good first issues
+
+- Add a new source (e.g. another regulator) by implementing `Source`.
+- Improve date parsing for Bangla months and Bangla-calendar dates.
+- Add effective-date extraction patterns (English + Bangla).
+- Improve OCR fallback and quality scoring.
 
 ## Contributing
 

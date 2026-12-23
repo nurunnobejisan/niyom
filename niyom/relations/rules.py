@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 
+from niyom.metadata.dates import extract_effective_date
 from niyom.models import Evidence, Method, Relation
 from niyom.relations.patterns import CUE_WINDOW, REFERENCE_PATTERNS, RELATION_CUES, Cue
 from niyom.relations.resolve import resolve_reference
@@ -51,6 +52,7 @@ def extract_relations(
     refs.sort()
 
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    doc_effective = extract_effective_date(text)
     seen: set[tuple[str, str, int]] = set()
 
     for start, end, ref in refs:
@@ -85,6 +87,7 @@ def extract_relations(
             evidence=[Evidence(start=span_start, end=span_end, quote=quote)],
             confidence=round(min(0.99, score + (0.1 if target_id else 0.0)), 3),
             method=Method.RULE,
+            effective_date=doc_effective,
             created_at=now,
         )
         if rel.confidence >= REVIEW_THRESHOLD and target_id:

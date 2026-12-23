@@ -1,0 +1,60 @@
+name: Daily intake
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "Max listing pages"
+        default: "5"
+      pdfs:
+        description: "Max PDFs"
+        default: "50"
+      send_digest:
+        description: "Send digest (requires secrets)"
+        default: "false"
+
+permissions:
+  contents: write
+
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - name: Set up Python
+        run: uv python install 3.12
+      - name: Install
+        run: uv venv --python 3.12 .venv && uv pip install -e "."
+      - name: Run intake
+        env:
+          NIYOM_CONTACT_EMAIL: ${{ secrets.NIYOM_CONTACT_EMAIL }}
+        run: |
+          .venv/bin/niyom update --pages ${{ github.event.inputs.pages || 5 }} --pdfs ${{ github.event.inputs.pdfs || 50 }}
+      - name: Commit data changes
+        run: |
+          git config user.name "niyom-bot"
+          git config user.email "niyom-bot@users.noreply.github.com"
+          git add data/crawl_state.json review/queue.csv 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "chore: daily intake refresh"
+            git push
+          fi
+      - name: Digest (optional)
+        if: ${{ github.event.inputs.send_digest == 'true' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: |
+          .venv/bin/niyom digest --send --dry-run=false || true

@@ -46,6 +46,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# banglish-normalizer v0.1.0 is not on PyPI yet; the source plugin falls back
+# to raw text when it is unavailable. Install it from its own repo if wanted.
 ocr = ["pytesseract>=0.3.10", "pillow>=10.0"]
 embeddings = ["sentence-transformers>=2.6", "numpy>=1.26"]
 parquet = ["pyarrow>=15.0"]

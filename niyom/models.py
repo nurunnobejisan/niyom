@@ -80,6 +80,7 @@ class Circular:
     number: str = ""
     date: str = ""  # ISO YYYY-MM-DD (issue date)
     department: str = ""
+    source: str = ""
     doc_type: DocType = DocType.UNKNOWN
     languages: list[str] = field(default_factory=lambda: ["bn"])
     source_url: str = ""  # canonical source (listing or PDF)

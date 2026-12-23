@@ -277,6 +277,30 @@ def stats(db: Path | None = typer.Option(None, "--db")) -> None:
         console.print_json(json.dumps(n.stats(), ensure_ascii=False, indent=2))
 
 
+@app.command()
+def digest(
+    topics: str = typer.Option("", "--topics", help="comma-separated topic filter"),
+    since: str = typer.Option("", "--since", help="YYYY-MM-DD (default: 30 days)"),
+    send: bool = typer.Option(False, "--send", help="actually send (default: dry run)"),
+    dry_run: bool = typer.Option(True, "--dry-run/--no-dry-run", help="print only"),
+    db: Path | None = typer.Option(None, "--db"),
+) -> None:
+    """Build (and optionally send) a topic-filtered digest."""
+    from datetime import date, timedelta
+
+    if not since:
+        since = (date.today() - timedelta(days=30)).isoformat()
+    with _load_db(db) as n:
+        rows = n.whats_new(since, limit=1000)
+        topic_list = [t.strip() for t in topics.split(",") if t.strip()]
+        from niyom.digest import run_digest
+
+        result = run_digest(rows, topics=topic_list or None, dry_run=dry_run and not send,
+                            send=send)
+        console.print(f"[dim]digest: {result['count']} circular(s) · "
+                      f"delivered={result['delivered']}[/dim]")
+
+
 # --- review subcommands -----------------------------------------------------
 
 @review_app.callback(invoke_without_command=True)
